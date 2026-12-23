@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>GymPulse — Suivi Musculation</title>
+
+  <!-- PWA / iPhone Home Screen Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GymPulse" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b0f19" />
+
+  <!-- Icône SVG intégrée (data URI) pour iOS et Favicon -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%233B82F6'/%3E%3Cstop offset='100%25' stop-color='%2310B981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='%230b0f19'/%3E%3Crect x='10' y='10' width='160' height='160' rx='32' fill='%23131a29' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M48 90h16m52 0h16M64 72v36m52-36v36M72 80v20m36-20v20M72 90h36' stroke='url(%23g)' stroke-width='10' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0f19'/%3E%3Cpath d='M16 32h8m16 0h8M24 22v20m16-20v20M28 26v12m8-12v12M28 32h8' stroke='%2310B981' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0b0f19',
+            surface: '#131a29',
+            surfaceLight: '#1a2336',
+            borderSubtle: '#1f2937',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      background-color: #0b0f19;
+      color: #F8FAFC;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .safe-top {
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+    .progress-fill {
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    }
+    .tap-btn {
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+    .tap-btn:active {
+      transform: scale(0.93);
+    }
+    .ring-progress {
+      transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Masquer la scrollbar horizontale sur les filtres */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Animation d'apparition douce des onglets */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-pane {
+      animation: fadeSlideUp 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col items-center selection:bg-emerald-500/30">
+
+  <!-- Conteneur principal centré mobile-first -->
+  <div class="w-full max-w-lg px-4 safe-top pb-28 flex flex-col gap-4">
+
+    <!-- EN-TÊTE PRINCIPAL -->
+    <header class="flex items-center justify-between pt-1 pb-1">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-blue-500/20 to-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shadow-lg shadow-emerald-950/30">
+          <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h2m14 0h2M6 8v8m12-8v8M9 10v4m6-4v4m-6-2h6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight">GymPulse</h1>
+          <p id="headerWeekLabel" class="text-[11px] font-medium text-slate-400">Semaine en cours</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Bouton info installation iPhone -->
+        <button
+          id="openPwaModalBtn"
+          type="button"
+          class="tap-btn w-9 h-9 rounded-xl bg-surface border border-borderSubtle hover:border-blue-500/50 text-slate-300 hover:text-blue-400 flex items-center justify-center"
+          title="Installer sur l'écran d'accueil"
+          aria-label="Installer sur l'écran d'accueil"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </button>
+
+        <!-- Bouton réinitialisation semaine -->
+        <button
+          id="openResetModalBtn"
+          type="button"
+          class="tap-btn h-9 px-3 rounded-xl bg-surface border border-borderSubtle hover:border-rose-500/40 text-xs font-medium text-slate-400 hover:text-rose-400 flex items-center gap-1.5"
+          title="Réinitialiser la semaine"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Réinit.</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- ONGLET 1 : SEMAINE (Objectifs hebdomadaires)              -->
+    <!-- ========================================================= -->
+    <section id="tab-semaine" class="tab-pane flex flex-col gap-4">
+      <!-- Carte Résumé Global avec anneau -->
+      <div class="bg-surface border border-borderSubtle rounded-3xl p-5 shadow-2xl shadow-black/40 relative overflow-hidden">
+        <div class="absolute -top-16 -right-16 w-40 h-40 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-16 -left-16 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="flex items-center gap-5 relative z-10">
+          <div class="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
+            <svg class="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="#1E293B" stroke-width="8"></circle>
+              <circle
+                id="globalRing"
+                class="ring-progress"
+                cx="40"
+                cy="40"
+                r="34"
+                fill="none"
+                stroke="url(#ringGradient)"
+                stroke-width="8"
+                stroke-linecap="round"
+                stroke-dasharray="213.628"
+                stroke-dashoffset="213.628"
+              ></circle>
+              <defs>
+                <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#3B82F6" />
+                  <stop offset="100%" stop-color="#10B981" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <span id="globalPercent" class="absolute text-base font-extrabold text-white">0%</span>
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-baseline gap-1.5">
+              <span id="totalDone" class="text-3xl font-extrabold text-white">0</span>
+              <span class="text-sm font-semibold text-slate-400">/ <span id="totalTarget">14</span> séances</span>
+            </div>
+            <p id="statusMessage" class="text-xs text-slate-400 mt-1 leading-relaxed">
+              Cochez dans « Jours » ou directement ci-dessous.
+            </p>
+            <div class="mt-2.5 flex items-center gap-3 text-[11px] font-medium">
+              <span class="text-emerald-400"><span id="musclesCompletedCount">0</span>/8 validés</span>
+              <span class="text-amber-400/90"><span id="restDaysCount">0</span> jour(s) repos</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Liste des 8 groupes musculaires -->
+      <div id="weeklyMusclesList" class="flex flex-col gap-3">
+        <!-- Généré dynamiquement par JS -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ONGLET 2 : JOURS (Suivi quotidien + Jour de repos)        -->
+    <!-- ========================================================= -->
+    <section id="tab-jours" class="tab-pane hidden flex-col gap-4">
+      <!-- Sélecteur de jours (Lun à Dim) -->
+      <div class="bg-surface border border-borderSubtle rounded-2xl p-2 grid grid-cols-7 gap-1">
+        <!-- Généré dynamiquement par JS -->
+      </div>
+
+      <!-- En-tête du jour sélectionné + Toggle Jour de repos -->
+      <div class="bg-surface border border-borderSubtle rounded-3xl p-4 flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="selectedDayTitle" class="text-lg font-extrabold text-white">Mercredi</h2>
+              <span id="selectedDayTodayBadge" class="hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">Aujourd'hui</span>
+            </div>
+            <p id="selectedDaySubtitle" class="text-xs text-slate-400 mt-0.5">Sélectionnez les muscles travaillés</p>
+          </div>
+
+          <!-- Toggle Jour de repos -->
+          <button
+            id="restDayToggleBtn"
+            type="button"
+            class="tap-btn flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-bold border transition-all"
+          >
+            <span id="restDayIcon">🌙</span>
+            <span>Repos</span>
+          </button>
+        </div>
+
+        <!-- État Jour de repos -->
+        <div id="restDayBanner" class="hidden rounded-2xl bg-gradient-to-br from-violet-500/15 to-amber-500/10 border border-violet-500/30 p-6 text-center flex-col items-center gap-2">
+          <div class="w-12 h-12 rounded-2xl bg-violet-500/20 border border-violet-400/30 flex items-center justify-center text-2xl">
+            🌙
+          </div>
+          <h3 class="text-base font-bold text-white">Récupération &amp; Repos</h3>
+          <p class="text-xs text-slate-300 max-w-xs leading-relaxed">
+            Les muscles se construisent pendant le repos. Hydratez-vous bien et dormez suffisamment !
+          </p>
+        </div>
+
+        <!-- Grille des 8 muscles pour le jour sélectionné -->
+        <div id="dayMusclesGrid" class="grid grid-cols-2 gap-2.5">
+          <!-- Généré dynamiquement par JS -->
+        </div>
+
+        <!-- Note rapide du jour -->
+        <div class="pt-1 border-t border-borderSubtle/80">
+          <label for="dayNoteInput" class="block text-[11px] font-semibold text-slate-400 mb-1.5">Note rapide du jour</label>
+          <input
+            id="dayNoteInput"
+            type="text"
+            placeholder="Ex : Bonne séance, en forme, un peu fatigué..."
+            class="w-full bg-obsidian/70 border border-borderSubtle focus:border-blue-500/60 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-colors"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ONGLET 3 : CHARGES (Exercices & Poids)                    -->
+    <!-- ========================================================= -->
+    <section id="tab-charges" class="tab-pane hidden flex-col gap-4">
+      <!-- Barre de recherche + bouton Ajouter -->
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="exerciseSearchInput"
+            type="text"
+            placeholder="Rechercher un exercice..."
+            class="w-full bg-surface border border-borderSubtle focus:border-emerald-500/60 rounded-2xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-colors"
+          />
+        </div>
+        <button
+          id="openAddExerciseBtn"
+          type="button"
+          class="tap-btn h-10 px-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 flex-shrink-0 shadow-lg shadow-emerald-950/50"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Ajouter</span>
+        </button>
+      </div>
+
+      <!-- Filtres par catégorie -->
+      <div id="categoryFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <!-- Généré dynamiquement par JS -->
+      </div>
+
+      <!-- Info persistance -->
+      <p class="text-[11px] text-slate-500 px-1 -mt-1">
+        Vos charges sont conservées à vie et ne sont jamais effacées le lundi.
+      </p>
+
+      <!-- Liste des exercices -->
+      <div id="exercisesList" class="flex flex-col gap-2.5">
+        <!-- Généré dynamiquement par JS -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ONGLET 4 : HISTORIQUE (Archives des semaines)             -->
+    <!-- ========================================================= -->
+    <section id="tab-historique" class="tab-pane hidden flex-col gap-4">
+      <div class="bg-surface border border-borderSubtle rounded-3xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Semaines passées</h2>
+            <p class="text-xs text-slate-400">Archivage automatique chaque lundi à 00h00</p>
+          </div>
+          <button
+            id="clearHistoryBtn"
+            type="button"
+            class="hidden tap-btn text-xs font-medium text-slate-500 hover:text-rose-400 transition-colors"
+          >
+            Effacer
+          </button>
+        </div>
+        <div id="historyList" class="flex flex-col gap-3">
+          <!-- Généré dynamiquement par JS -->
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- BARRE DE NAVIGATION INFÉRIEURE (4 ONGLETS) -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-obsidian/90 backdrop-blur-xl border-t border-borderSubtle/90 safe-bottom">
+    <div class="max-w-lg mx-auto grid grid-cols-4 gap-1 px-2 pt-2">
+      <button type="button" data-tab="semaine" class="nav-btn tap-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-emerald-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span class="text-[10px] font-bold">Semaine</span>
+      </button>
+
+      <button type="button" data-tab="jours" class="nav-btn tap-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Jours</span>
+      </button>
+
+      <button type="button" data-tab="charges" class="nav-btn tap-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h2m14 0h2M6 8v8m12-8v8M9 10v4m6-4v4m-6-2h6" />
+        </svg>
+        <span class="text-[10px] font-semibold">Charges</span>
+      </button>
+
+      <button type="button" data-tab="historique" class="nav-btn tap-btn relative flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Historique</span>
+        <span id="historyBadge" class="hidden absolute top-1 right-4 min-w-[16px] h-4 px-1 text-[9px] font-bold bg-blue-500 text-white rounded-full flex items-center justify-center">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- MODALE : INSTALLER SUR IPHONE (PWA)                       -->
+  <!-- ========================================================= -->
+  <div id="pwaModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-surface border border-slate-700/80 rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Ajouter à l'écran d'accueil</h3>
+        <button id="closePwaModalBtn" type="button" class="tap-btn w-8 h-8 rounded-full bg-surfaceLight text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed mb-4">
+        Installez <strong class="text-white">GymPulse</strong> sur votre iPhone comme une vraie application plein écran :
+      </p>
+      <ol class="flex flex-col gap-3 text-sm text-slate-200">
+        <li class="flex items-start gap-3 bg-obsidian/60 border border-borderSubtle rounded-2xl p-3">
+          <span class="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 font-bold text-xs flex items-center justify-center flex-shrink-0">1</span>
+          <span class="text-xs leading-relaxed">Ouvrez cette page dans <strong class="text-white">Safari</strong>.</span>
+        </li>
+        <li class="flex items-start gap-3 bg-obsidian/60 border border-borderSubtle rounded-2xl p-3">
+          <span class="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 font-bold text-xs flex items-center justify-center flex-shrink-0">2</span>
+          <span class="text-xs leading-relaxed">Appuyez sur l'icône <strong class="text-white">Partager</strong> (carré avec flèche vers le haut en bas de l'écran).</span>
+        </li>
+        <li class="flex items-start gap-3 bg-obsidian/60 border border-borderSubtle rounded-2xl p-3">
+          <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center flex-shrink-0">3</span>
+          <span class="text-xs leading-relaxed">Faites défiler et choisissez <strong class="text-white">« Sur l'écran d'accueil »</strong> puis <strong class="text-white">Ajouter</strong>.</span>
+        </li>
+      </ol>
+      <button id="okPwaModalBtn" type="button" class="tap-btn mt-5 w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">
+        Compris
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALE : AJOUTER / MODIFIER UN EXERCICE                   -->
+  <!-- ========================================================= -->
+  <div id="exerciseModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-surface border border-slate-700/80 rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="exerciseModalTitle" class="text-lg font-bold text-white">Modifier l'exercice</h3>
+        <button id="closeExerciseModalBtn" type="button" class="tap-btn w-8 h-8 rounded-full bg-surfaceLight text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="exerciseForm" class="flex flex-col gap-3.5">
+        <input type="hidden" id="exIdInput" />
+
+        <div>
+          <label for="exNameInput" class="block text-xs font-semibold text-slate-400 mb-1">Nom de l'exercice</label>
+          <input id="exNameInput" type="text" required placeholder="Ex : Tirage vertical" class="w-full bg-obsidian border border-borderSubtle focus:border-emerald-500/60 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="exCategoryInput" class="block text-xs font-semibold text-slate-400 mb-1">Catégorie</label>
+            <select id="exCategoryInput" class="w-full bg-obsidian border border-borderSubtle focus:border-emerald-500/60 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+              <option value="Dos">Dos</option>
+              <option value="Biceps">Biceps</option>
+              <option value="Épaule">Épaule</option>
+              <option value="Pecs">Pecs</option>
+              <option value="Triceps">Triceps</option>
+              <option value="Autre">Autre</option>
+            </select>
+          </div>
+          <div>
+            <label for="exWeightInput" class="block text-xs font-semibold text-slate-400 mb-1">Charge actuelle</label>
+            <input id="exWeightInput" type="text" required placeholder="Ex : 39 kg ou 15-18 kg" class="w-full bg-obsidian border border-borderSubtle focus:border-emerald-500/60 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label for="exNoteInput" class="block text-xs font-semibold text-slate-400 mb-1">Note / Séries × Reps (optionnel)</label>
+          <input id="exNoteInput" type="text" placeholder="Ex : 4×10, tempo lent..." class="w-full bg-obsidian border border-borderSubtle focus:border-emerald-500/60 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+
+        <div class="mt-2 flex items-center gap-2">
+          <button id="deleteExerciseBtn" type="button" class="hidden tap-btn py-3 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 font-semibold text-sm">
+            Supprimer
+          </button>
+          <button type="submit" class="tap-btn flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALE : CONFIRMATION RÉINITIALISATION SEMAINE            -->
+  <!-- ========================================================= -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-surface border border-slate-700/80 rounded-3xl p-6 shadow-2xl">
+      <div class="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-white">Réinitialiser la semaine ?</h3>
+      <p class="text-sm text-slate-400 mt-2 leading-relaxed">
+        Les séances et jours de repos de cette semaine seront remis à zéro. Vos <strong class="text-white">charges d'exercices</strong> et votre <strong class="text-white">historique</strong> seront conservés.
+      </p>
+      <div class="mt-6 grid grid-cols-2 gap-3">
+        <button id="cancelResetBtn" type="button" class="tap-btn py-3 px-4 rounded-xl text-sm font-semibold bg-surfaceLight text-slate-200 hover:bg-slate-700">
+          Annuler
+        </button>
+        <button id="confirmResetBtn" type="button" class="tap-btn py-3 px-4 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white">
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300 bg-surfaceLight border border-emerald-500/40 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 whitespace-nowrap">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastText">Enregistré</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // MANIFEST PWA INLINE (Blob URL)
+    // =========================================================================
+    try {
+      const manifestObj = {
+        name: 'GymPulse — Suivi Musculation',
+        short_name: 'GymPulse',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#0b0f19',
+        theme_color: '#0b0f19',
+        lang: 'fr'
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
+    } catch (e) {
+      // Silencieux si bloqué par un contexte sandbox
+    }
+
+    // =========================================================================
+    // DONNÉES DE RÉFÉRENCE
+    // =========================================================================
+    const MUSCLES = [
+      { id: 'triceps', name: 'Triceps', minTarget: 3, maxTarget: 3, targetLabel: '3' },
+      { id: 'biceps', name: 'Biceps', minTarget: 2, maxTarget: 2, targetLabel: '2' },
+      { id: 'epaule', name: 'Épaule', minTarget: 2, maxTarget: 3, targetLabel: '2-3' },
+      { id: 'pecs', name: 'Pecs', minTarget: 2, maxTarget: 2, targetLabel: '2' },
+      { id: 'avant_bras', name: 'Avant bras', minTarget: 1, maxTarget: 1, targetLabel: '1' },
+      { id: 'dos', name: 'Dos', minTarget: 2, maxTarget: 2, targetLabel: '2' },
+      { id: 'jambe', name: 'Jambe', minTarget: 1, maxTarget: 1, targetLabel: '1' },
+      { id: 'abdos', name: 'Abdos', minTarget: 1, maxTarget: 1, targetLabel: '1' },
+    ];
+
+    const DAYS = [
+      { key: 'lun', short: 'Lun', full: 'Lundi' },
+      { key: 'mar', short: 'Mar', full: 'Mardi' },
+      { key: 'mer', short: 'Mer', full: 'Mercredi' },
+      { key: 'jeu', short: 'Jeu', full: 'Jeudi' },
+      { key: 'ven', short: 'Ven', full: 'Vendredi' },
+      { key: 'sam', short: 'Sam', full: 'Samedi' },
+      { key: 'dim', short: 'Dim', full: 'Dimanche' },
+    ];
+
+    const CATEGORIES = ['Tous', 'Dos', 'Biceps', 'Épaule', 'Pecs', 'Triceps', 'Autre'];
+
+    const DEFAULT_EXERCISES = [
+      // Dos
+      { id: 'ex_tirage_v', name: 'Tirage vertical', category: 'Dos', weight: '39 kg', note: '', updatedAt: '' },
+      { id: 'ex_tirage_h', name: 'Tirage horizontal', category: 'Dos', weight: '39 kg', note: '', updatedAt: '' },
+      { id: 'ex_tirage_vs', name: 'Tirage vertical serré', category: 'Dos', weight: '39 kg', note: '', updatedAt: '' },
+      // Biceps
+      { id: 'ex_poulie_b', name: 'Poulie biceps', category: 'Biceps', weight: '15 kg', note: '', updatedAt: '' },
+      { id: 'ex_pupitre', name: 'Pupitre', category: 'Biceps', weight: '20 kg', note: '', updatedAt: '' },
+      { id: 'ex_curl_m', name: 'Curl marteau', category: 'Biceps', weight: '10 kg', note: '', updatedAt: '' },
+      // Épaule
+      { id: 'ex_elev_lat', name: 'Élévation latérale', category: 'Épaule', weight: '8 kg', note: '', updatedAt: '' },
+      { id: 'ex_elev_mil', name: 'Élévation militaire', category: 'Épaule', weight: '12 kg', note: '', updatedAt: '' },
+      { id: 'ex_pec_fly_inv', name: 'Pec fly inversé', category: 'Épaule', weight: '39 kg', note: '', updatedAt: '' },
+      // Pecs
+      { id: 'ex_pec_fly', name: 'Pec fly', category: 'Pecs', weight: '59 kg', note: '', updatedAt: '' },
+      { id: 'ex_dev_couche', name: 'Développé couché', category: 'Pecs', weight: '40 kg', note: '', updatedAt: '' },
+      { id: 'ex_chest_press', name: 'Chest press', category: 'Pecs', weight: '40 kg', note: '', updatedAt: '' },
+      // Triceps
+      { id: 'ex_dips', name: 'Dips', category: 'Triceps', weight: 'Poids du corps', note: '', updatedAt: '' },
+      { id: 'ex_poulie_t', name: 'Poulie triceps', category: 'Triceps', weight: '15-18 kg', note: '', updatedAt: '' },
+      { id: 'ex_touche_banc', name: 'Touche banc / machine', category: 'Triceps', weight: '20 kg / 11-13 kg', note: '', updatedAt: '' },
+    ];
+
+    const CATEGORY_STYLES = {
+      'Dos': 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+      'Biceps': 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+      'Épaule': 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+      'Pecs': 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+      'Triceps': 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+      'Autre': 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+    };
+
+    const WEEKLY_STORAGE_KEY = 'gympulse_v2_weekly';
+    const EXERCISES_STORAGE_KEY = 'gympulse_v2_exercises';
+    const LEGACY_STORAGE_KEY = 'gympulse_weekly_tracker_v1';
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 34;
+    const GLOBAL_MIN_TARGET = MUSCLES.reduce((sum, m) => sum + m.minTarget, 0); // 14
+
+    // =========================================================================
+    // ÉTAT EN MÉMOIRE
+    // =========================================================================
+    let weeklyState = {
+      weekKey: '',
+      weekLabel: '',
+      manualOffsets: {}, // Permet de cocher rapidement depuis l'onglet Semaine
+      days: {},          // { lun: { rest: false, muscles: [], note: '' }, ... }
+      history: []
+    };
+
+    let exercises = [];
+    let selectedTab = 'semaine';
+    let selectedDayKey = getTodayDayKey();
+    let selectedCategory = 'Tous';
+    let searchQuery = '';
+
+    // =========================================================================
+    // UTILITAIRES DE DATE
+    // =========================================================================
+    function getTodayDayKey() {
+      const jsDay = new Date().getDay(); // 0=dim, 1=lun, ..., 6=sam
+      const map = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+      return map[jsDay] || 'mer';
+    }
+
+    function formatShortDate(date = new Date()) {
+      return date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+    }
+
+    function getISOWeekInfo(date = new Date()) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      const isoYear = d.getUTCFullYear();
+      const weekKey = `${isoYear}-W${String(weekNo).padStart(2, '0')}`;
+
+      const localDay = date.getDay() || 7;
+      const monday = new Date(date);
+      monday.setDate(date.getDate() - localDay + 1);
+      monday.setHours(0, 0, 0, 0);
+
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+
+      const months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+      const weekLabel = monday.getMonth() === sunday.getMonth()
+        ? `Semaine du ${monday.getDate()} au ${sunday.getDate()} ${months[sunday.getMonth()]}`
+        : `Semaine du ${monday.getDate()} ${months[monday.getMonth()]} au ${sunday.getDate()} ${months[sunday.getMonth()]}`;
+
+      return { weekKey, weekLabel };
+    }
+
+    function getEmptyDays() {
+      const days = {};
+      DAYS.forEach(d => {
+        days[d.key] = { rest: false, muscles: [], note: '' };
+      });
+      return days;
+    }
+
+    // =========================================================================
+    // PERSISTANCE LOCALSTORAGE (SÉPARÉE)
+    // =========================================================================
+    function saveWeekly() {
+      try {
+        localStorage.setItem(WEEKLY_STORAGE_KEY, JSON.stringify(weeklyState));
+      } catch (e) {
+        console.warn('Erreur sauvegarde hebdomadaire:', e);
+      }
+    }
+
+    function saveExercises() {
+      try {
+        localStorage.setItem(EXERCISES_STORAGE_KEY, JSON.stringify(exercises));
+      } catch (e) {
+        console.warn('Erreur sauvegarde exercices:', e);
+      }
+    }
+
+    function loadWeekly() {
+      const currentWeek = getISOWeekInfo(new Date());
+      let saved = null;
+
+      try {
+        const raw = localStorage.getItem(WEEKLY_STORAGE_KEY);
+        if (raw) saved = JSON.parse(raw);
+      } catch (e) {
+        console.warn('Erreur lecture hebdomadaire:', e);
+      }
+
+      // Migration douce depuis la v1 si présente
+      if (!saved) {
+        try {
+          const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (legacyRaw) {
+            const legacy = JSON.parse(legacyRaw);
+            weeklyState = {
+              weekKey: currentWeek.weekKey,
+              weekLabel: currentWeek.weekLabel,
+              manualOffsets: legacy.counts || {},
+              days: getEmptyDays(),
+              history: Array.isArray(legacy.history) ? legacy.history : []
+            };
+            saveWeekly();
+            return;
+          }
+        } catch (e) {}
+
+        weeklyState = {
+          weekKey: currentWeek.weekKey,
+          weekLabel: currentWeek.weekLabel,
+          manualOffsets: {},
+          days: getEmptyDays(),
+          history: []
+        };
+        saveWeekly();
+        return;
+      }
+
+      weeklyState.history = Array.isArray(saved.history) ? saved.history : [];
+
+      // Changement de semaine (lundi 00:00) -> Archivage auto + réinitialisation
+      if (saved.weekKey && saved.weekKey !== currentWeek.weekKey) {
+        const prevCounts = computeCountsFromState(saved);
+        const totalDonePrev = Object.values(prevCounts).reduce((a, b) => a + b, 0);
+        const prevRestDays = DAYS.filter(d => saved.days && saved.days[d.key] && saved.days[d.key].rest).length;
+
+        if (totalDonePrev > 0 || prevRestDays > 0) {
+          weeklyState.history.unshift({
+            weekKey: saved.weekKey,
+            weekLabel: saved.weekLabel || saved.weekKey,
+            totalDone: totalDonePrev,
+            totalTarget: GLOBAL_MIN_TARGET,
+            restDays: prevRestDays,
+            counts: prevCounts
+          });
+          if (weeklyState.history.length > 24) weeklyState.history.pop();
+        }
+
+        weeklyState.weekKey = currentWeek.weekKey;
+        weeklyState.weekLabel = currentWeek.weekLabel;
+        weeklyState.manualOffsets = {};
+        weeklyState.days = getEmptyDays();
+        saveWeekly();
+        showToast('Nouvelle semaine : compteurs remis à 0 !');
+      } else {
+        weeklyState.weekKey = currentWeek.weekKey;
+        weeklyState.weekLabel = currentWeek.weekLabel;
+        weeklyState.manualOffsets = saved.manualOffsets || {};
+        weeklyState.days = { ...getEmptyDays(), ...(saved.days || {}) };
+      }
+    }
+
+    function loadExercises() {
+      try {
+        const raw = localStorage.getItem(EXERCISES_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            exercises = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Erreur lecture exercices:', e);
+      }
+      exercises = JSON.parse(JSON.stringify(DEFAULT_EXERCISES));
+      saveExercises();
+    }
+
+    // =========================================================================
+    // CALCULS & SYNCHRONISATION SEMAINE <-> JOURS
+    // =========================================================================
+    function computeCountsFromState(st = weeklyState) {
+      const counts = {};
+      MUSCLES.forEach(m => { counts[m.id] = 0; });
+
+      // Compter les séances cochées dans l'onglet Jours (hors jours de repos)
+      DAYS.forEach(d => {
+        const dayObj = st.days && st.days[d.key];
+        if (!dayObj || dayObj.rest) return;
+        (dayObj.muscles || []).forEach(mId => {
+          if (counts[mId] !== undefined) counts[mId] += 1;
+        });
+      });
+
+      // Ajouter les ajustements rapides faits directement dans l'onglet Semaine
+      MUSCLES.forEach(m => {
+        const extra = (st.manualOffsets && st.manualOffsets[m.id]) || 0;
+        counts[m.id] = Math.max(0, Math.min(m.maxTarget, counts[m.id] + extra));
+      });
+
+      return counts;
+    }
+
+    function toggleWeeklyQuickCheck(muscleId, sessionIndex) {
+      const muscle = MUSCLES.find(m => m.id === muscleId);
+      if (!muscle) return;
+
+      const counts = computeCountsFromState();
+      const current = counts[muscleId] || 0;
+      const target = sessionIndex <= current ? sessionIndex - 1 : sessionIndex;
+      const clampedTarget = Math.max(0, Math.min(muscle.maxTarget, target));
+
+      // Calculer la part provenant des jours
+      let fromDays = 0;
+      DAYS.forEach(d => {
+        const dayObj = weeklyState.days[d.key];
+        if (!dayObj || dayObj.rest) return;
+        if (dayObj.muscles.includes(muscleId)) fromDays += 1;
+      });
+
+      weeklyState.manualOffsets[muscleId] = clampedTarget - fromDays;
+      saveWeekly();
+      render();
+
+      if (current < muscle.minTarget && clampedTarget >= muscle.minTarget) {
+        showToast(`${muscle.name} : objectif validé !`);
+      }
+    }
+
+    function toggleDayMuscle(dayKey, muscleId) {
+      const dayObj = weeklyState.days[dayKey];
+      if (!dayObj || dayObj.rest) return;
+
+      const idx = dayObj.muscles.indexOf(muscleId);
+      if (idx === -1) {
+        dayObj.muscles.push(muscleId);
+        // Si l'utilisateur coche depuis Jours, on remet l'offset manuel négatif éventuel
+        if ((weeklyState.manualOffsets[muscleId] || 0) < 0) {
+          weeklyState.manualOffsets[muscleId] = 0;
+        }
+      } else {
+        dayObj.muscles.splice(idx, 1);
+      }
+
+      saveWeekly();
+      render();
+    }
+
+    function toggleRestDay(dayKey) {
+      const dayObj = weeklyState.days[dayKey];
+      if (!dayObj) return;
+      dayObj.rest = !dayObj.rest;
+      saveWeekly();
+      render();
+      showToast(dayObj.rest ? 'Jour de repos activé 🌙' : 'Jour d\'entraînement activé');
+    }
+
+    // =========================================================================
+    // AJUSTEMENT RAPIDE DES CHARGES
+    // =========================================================================
+    function adjustExerciseWeight(id, delta) {
+      const ex = exercises.find(e => e.id === id);
+      if (!ex) return;
+
+      // Extraire le premier nombre pour l'incrémenter (ex: "39 kg" -> 40 kg)
+      const match = ex.weight.match(/^(\d+(?:[.,]\d+)?)/);
+      if (!match) {
+        // Si c'est du texte pur comme "Poids du corps", ouvrir la modale d'édition
+        openExerciseModal(id);
+        return;
+      }
+
+      const rawNum = parseFloat(match[1].replace(',', '.'));
+      const newVal = Math.max(0, Math.round((rawNum + delta) * 10) / 10);
+      const rest = ex.weight.slice(match[1].length);
+      ex.weight = `${newVal}${rest}`;
+      ex.updatedAt = formatShortDate(new Date());
+
+      saveExercises();
+      renderExercises();
+      showToast(`${ex.name} : ${ex.weight}`);
+    }
+
+    // =========================================================================
+    // TOAST
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // RENDU UI
+    // =========================================================================
+    function renderSemaine() {
+      document.getElementById('headerWeekLabel').textContent = weeklyState.weekLabel;
+
+      const counts = computeCountsFromState();
+      const totalDone = MUSCLES.reduce((sum, m) => sum + (counts[m.id] || 0), 0);
+      const musclesValidated = MUSCLES.filter(m => (counts[m.id] || 0) >= m.minTarget).length;
+      const restDays = DAYS.filter(d => weeklyState.days[d.key] && weeklyState.days[d.key].rest).length;
+      const ratio = Math.min(1, totalDone / GLOBAL_MIN_TARGET);
+
+      document.getElementById('totalDone').textContent = totalDone;
+      document.getElementById('totalTarget').textContent = GLOBAL_MIN_TARGET;
+      document.getElementById('globalPercent').textContent = `${Math.round(ratio * 100)}%`;
+      document.getElementById('musclesCompletedCount').textContent = musclesValidated;
+      document.getElementById('restDaysCount').textContent = restDays;
+      document.getElementById('globalRing').style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - ratio);
+
+      const msgEl = document.getElementById('statusMessage');
+      if (musclesValidated === MUSCLES.length) {
+        msgEl.textContent = 'Semaine parfaite ! Tous vos objectifs sont validés.';
+        msgEl.className = 'text-xs text-emerald-400 font-medium mt-1 leading-relaxed';
+      } else if (totalDone === 0) {
+        msgEl.textContent = 'Cochez dans « Jours » ou directement ci-dessous.';
+        msgEl.className = 'text-xs text-slate-400 mt-1 leading-relaxed';
+      } else {
+        msgEl.textContent = 'Super rythme ! Synchronisé avec vos jours.';
+        msgEl.className = 'text-xs text-slate-400 mt-1 leading-relaxed';
+      }
+
+      const container = document.getElementById('weeklyMusclesList');
+      container.innerHTML = '';
+
+      MUSCLES.forEach(muscle => {
+        const count = counts[muscle.id] || 0;
+        const isValidated = count >= muscle.minTarget;
+        const pct = Math.min(100, (count / muscle.maxTarget) * 100);
+
+        let buttonsHtml = '';
+        for (let i = 1; i <= muscle.maxTarget; i++) {
+          const checked = i <= count;
+          const isBonus = muscle.maxTarget > muscle.minTarget && i === muscle.maxTarget;
+          buttonsHtml += `
+            <button
+              type="button"
+              onclick="toggleWeeklyQuickCheck('${muscle.id}', ${i})"
+              aria-label="${muscle.name} séance ${i}"
+              class="tap-btn w-10 h-10 rounded-full font-bold text-sm flex items-center justify-center border-2 ${
+                checked
+                  ? 'bg-emerald-500 border-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(16,185,129,0.4)]'
+                  : isBonus
+                    ? 'bg-surfaceLight/50 border-dashed border-blue-500/50 text-blue-400'
+                    : 'bg-surfaceLight border-slate-700 text-slate-300'
+              }"
+            >
+              ${checked ? '✓' : i}
+            </button>
+          `;
+        }
+
+        const card = document.createElement('div');
+        card.className = `bg-surface border rounded-2xl p-4 transition-all ${
+          isValidated
+            ? 'border-emerald-500/40 shadow-[0_0_20px_-10px_rgba(16,185,129,0.35)]'
+            : 'border-borderSubtle'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-base font-bold text-white tracking-tight">${muscle.name}</h2>
+                ${isValidated ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Validé ✓</span>' : ''}
+              </div>
+              <div class="text-xs font-medium mt-0.5 flex items-center gap-1">
+                <span class="${isValidated ? 'text-emerald-400 font-bold' : 'text-blue-400 font-bold'}">${count}</span>
+                <span class="text-slate-500">/ ${muscle.targetLabel}</span>
+                ${muscle.maxTarget > muscle.minTarget && count === muscle.minTarget ? '<span class="text-[10px] text-slate-500 ml-1">(bonus dispo)</span>' : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">${buttonsHtml}</div>
+          </div>
+          <div class="mt-3 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+            <div class="progress-fill h-full rounded-full ${isValidated ? 'bg-gradient-to-r from-emerald-500 to-emerald-300' : 'bg-gradient-to-r from-blue-600 to-blue-400'}" style="width: ${pct}%"></div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderJours() {
+      const todayKey = getTodayDayKey();
+      const selector = document.querySelector('#tab-jours > div');
+      selector.innerHTML = '';
+
+      DAYS.forEach(d => {
+        const dayObj = weeklyState.days[d.key] || { rest: false, muscles: [], note: '' };
+        const isSelected = d.key === selectedDayKey;
+        const hasWorkout = !dayObj.rest && dayObj.muscles.length > 0;
+
+        let indicatorHtml = '<span class="w-1.5 h-1.5 rounded-full bg-transparent"></span>';
+        if (dayObj.rest) {
+          indicatorHtml = '<span class="text-[9px] leading-none">🌙</span>';
+        } else if (hasWorkout) {
+          indicatorHtml = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34D399]"></span>';
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `tap-btn flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl border transition-all ${
+          isSelected
+            ? 'bg-surfaceLight border-blue-500/60 text-white shadow-sm'
+            : d.key === todayKey
+              ? 'bg-obsidian/40 border-slate-700/80 text-blue-300'
+              : 'bg-transparent border-transparent text-slate-400 hover:text-slate-200'
+        }`;
+        btn.innerHTML = `
+          <span class="text-[11px] font-bold">${d.short}</span>
+          ${indicatorHtml}
+        `;
+        btn.addEventListener('click', () => {
+          selectedDayKey = d.key;
+          renderJours();
+        });
+        selector.appendChild(btn);
+      });
+
+      const currentDayMeta = DAYS.find(d => d.key === selectedDayKey);
+      const dayObj = weeklyState.days[selectedDayKey] || { rest: false, muscles: [], note: '' };
+
+      document.getElementById('selectedDayTitle').textContent = currentDayMeta.full;
+      const todayBadge = document.getElementById('selectedDayTodayBadge');
+      todayBadge.classList.toggle('hidden', selectedDayKey !== todayKey);
+
+      const subtitle = document.getElementById('selectedDaySubtitle');
+      const restBtn = document.getElementById('restDayToggleBtn');
+      const restBanner = document.getElementById('restDayBanner');
+      const grid = document.getElementById('dayMusclesGrid');
+
+      if (dayObj.rest) {
+        subtitle.textContent = 'Jour de repos sélectionné';
+        restBtn.className = 'tap-btn flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-bold border bg-violet-500/20 border-violet-400/50 text-violet-200';
+        restBanner.classList.remove('hidden');
+        restBanner.classList.add('flex');
+        grid.classList.add('opacity-35', 'pointer-events-none');
+      } else {
+        subtitle.textContent = dayObj.muscles.length > 0
+          ? `${dayObj.muscles.length} groupe(s) coché(s) aujourd'hui`
+          : 'Tapez sur les muscles travaillés';
+        restBtn.className = 'tap-btn flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-bold border bg-surfaceLight border-borderSubtle text-slate-300 hover:border-violet-500/40';
+        restBanner.classList.add('hidden');
+        restBanner.classList.remove('flex');
+        grid.classList.remove('opacity-35', 'pointer-events-none');
+      }
+
+      grid.innerHTML = '';
+      MUSCLES.forEach(m => {
+        const active = dayObj.muscles.includes(m.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `tap-btn flex items-center justify-between px-3.5 py-3.5 rounded-2xl border text-left transition-all ${
+          active
+            ? 'bg-emerald-500/15 border-emerald-400/60 text-white shadow-[0_0_16px_-6px_rgba(16,185,129,0.4)]'
+            : 'bg-obsidian/50 border-borderSubtle text-slate-300 hover:border-slate-600'
+        }`;
+        btn.innerHTML = `
+          <span class="text-sm font-bold truncate">${m.name}</span>
+          <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${
+            active ? 'bg-emerald-500 text-slate-950' : 'bg-surfaceLight text-slate-500'
+          }">${active ? '✓' : '+'}</span>
+        `;
+        btn.addEventListener('click', () => toggleDayMuscle(selectedDayKey, m.id));
+        grid.appendChild(btn);
+      });
+
+      const noteInput = document.getElementById('dayNoteInput');
+      if (document.activeElement !== noteInput) {
+        noteInput.value = dayObj.note || '';
+      }
+    }
+
+    function renderExercises() {
+      // Filtres catégories
+      const filterBar = document.getElementById('categoryFilterBar');
+      filterBar.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const active = cat === selectedCategory;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `tap-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all ${
+          active
+            ? 'bg-blue-500/20 border-blue-400/60 text-blue-300'
+            : 'bg-surface border-borderSubtle text-slate-400 hover:text-slate-200'
+        }`;
+        btn.textContent = cat;
+        btn.addEventListener('click', () => {
+          selectedCategory = cat;
+          renderExercises();
+        });
+        filterBar.appendChild(btn);
+      });
+
+      const list = document.getElementById('exercisesList');
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = exercises.filter(ex => {
+        const matchCat = selectedCategory === 'Tous' || ex.category === selectedCategory;
+        const matchSearch = !q || ex.name.toLowerCase().includes(q) || ex.category.toLowerCase().includes(q);
+        return matchCat && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="bg-surface border border-dashed border-slate-800 rounded-2xl p-8 text-center">
+            <p class="text-sm font-medium text-slate-400">Aucun exercice trouvé</p>
+            <p class="text-xs text-slate-500 mt-1">Essayez un autre filtre ou ajoutez un exercice.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = '';
+      filtered.forEach(ex => {
+        const badgeStyle = CATEGORY_STYLES[ex.category] || CATEGORY_STYLES['Autre'];
+        const hasLeadingNumber = /^(\d+(?:[.,]\d+)?)/.test(ex.weight);
+
+        const card = document.createElement('div');
+        card.className = 'bg-surface border border-borderSubtle rounded-2xl p-4 flex flex-col gap-3';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeStyle}">${ex.category}</span>
+                ${ex.updatedAt ? `<span class="text-[10px] text-slate-500">Maj ${ex.updatedAt}</span>` : ''}
+              </div>
+              <h3 class="text-sm font-bold text-white mt-1.5 leading-snug">${ex.name}</h3>
+              ${ex.note ? `<p class="text-xs text-slate-400 mt-0.5">${ex.note}</p>` : ''}
+            </div>
+
+            <button
+              type="button"
+              onclick="openExerciseModal('${ex.id}')"
+              class="tap-btn w-8 h-8 rounded-xl bg-surfaceLight border border-borderSubtle text-slate-400 hover:text-white flex items-center justify-center flex-shrink-0"
+              aria-label="Modifier ${ex.name}"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 bg-obsidian/60 border border-borderSubtle/80 rounded-xl px-3 py-2">
+            <span class="text-base font-extrabold text-emerald-400 tracking-tight">${ex.weight}</span>
+            ${hasLeadingNumber ? `
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="adjustExerciseWeight('${ex.id}', -1)" class="tap-btn w-8 h-8 rounded-lg bg-surfaceLight border border-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center">−1</button>
+                <button type="button" onclick="adjustExerciseWeight('${ex.id}', 1)" class="tap-btn w-8 h-8 rounded-lg bg-surfaceLight border border-slate-700 text-emerald-300 font-bold text-sm flex items-center justify-center">+1</button>
+              </div>
+            ` : `
+              <button type="button" onclick="openExerciseModal('${ex.id}')" class="tap-btn px-2.5 py-1.5 rounded-lg bg-surfaceLight text-[11px] font-semibold text-slate-300">Modifier</button>
+            `}
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      const badge = document.getElementById('historyBadge');
+      const clearBtn = document.getElementById('clearHistoryBtn');
+
+      if (weeklyState.history.length > 0) {
+        badge.textContent = weeklyState.history.length;
+        badge.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+      }
+
+      if (weeklyState.history.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-8 px-4 border border-dashed border-slate-800 rounded-2xl">
+            <p class="text-sm font-medium text-slate-400">Aucune semaine archivée</p>
+            <p class="text-xs text-slate-500 mt-1">Chaque lundi à 00h00, votre semaine précédente est automatiquement enregistrée ici.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = weeklyState.history.map(entry => {
+        const target = entry.totalTarget || GLOBAL_MIN_TARGET;
+        const pct = Math.min(100, Math.round((entry.totalDone / target) * 100));
+        return `
+          <div class="bg-obsidian/60 border border-borderSubtle rounded-2xl p-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-white">${entry.weekLabel}</span>
+              <span class="text-xs font-bold ${pct >= 100 ? 'text-emerald-400' : 'text-blue-400'}">${entry.totalDone}/${target} (${pct}%)</span>
+            </div>
+            <div class="mt-1 text-[11px] text-amber-400/80">${entry.restDays || 0} jour(s) de repos</div>
+            <div class="mt-2 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full rounded-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-blue-500'}" style="width: ${pct}%"></div>
+            </div>
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              ${MUSCLES.map(m => {
+                const c = (entry.counts && entry.counts[m.id]) || 0;
+                const ok = c >= m.minTarget;
+                return `<span class="text-[11px] px-2 py-0.5 rounded-md ${ok ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${m.name}: ${c}/${m.targetLabel}</span>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function render() {
+      renderSemaine();
+      renderJours();
+      renderExercises();
+      renderHistory();
+    }
+
+    // =========================================================================
+    // NAVIGATION & MODALES
+    // =========================================================================
+    function switchTab(tabName) {
+      selectedTab = tabName;
+      ['semaine', 'jours', 'charges', 'historique'].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `nav-btn tap-btn relative flex flex-col items-center gap-1 py-1.5 rounded-xl ${
+          active ? 'text-emerald-400' : 'text-slate-500'
+        }`;
+      });
+    }
+
+    function openExerciseModal(id = null) {
+      const modal = document.getElementById('exerciseModal');
+      const title = document.getElementById('exerciseModalTitle');
+      const idInput = document.getElementById('exIdInput');
+      const nameInput = document.getElementById('exNameInput');
+      const catInput = document.getElementById('exCategoryInput');
+      const weightInput = document.getElementById('exWeightInput');
+      const noteInput = document.getElementById('exNoteInput');
+      const delBtn = document.getElementById('deleteExerciseBtn');
+
+      if (id) {
+        const ex = exercises.find(e => e.id === id);
+        if (!ex) return;
+        title.textContent = 'Modifier l\'exercice';
+        idInput.value = ex.id;
+        nameInput.value = ex.name;
+        catInput.value = ex.category;
+        weightInput.value = ex.weight;
+        noteInput.value = ex.note || '';
+        delBtn.classList.remove('hidden');
+      } else {
+        title.textContent = 'Ajouter un exercice';
+        idInput.value = '';
+        nameInput.value = '';
+        catInput.value = selectedCategory !== 'Tous' ? selectedCategory : 'Dos';
+        weightInput.value = '';
+        noteInput.value = '';
+        delBtn.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeExerciseModal() {
+      const modal = document.getElementById('exerciseModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function initEvents() {
+      // Navigation inférieure
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Toggle jour de repos
+      document.getElementById('restDayToggleBtn').addEventListener('click', () => {
+        toggleRestDay(selectedDayKey);
+      });
+
+      // Note rapide du jour
+      document.getElementById('dayNoteInput').addEventListener('input', (e) => {
+        if (!weeklyState.days[selectedDayKey]) return;
+        weeklyState.days[selectedDayKey].note = e.target.value;
+        saveWeekly();
+      });
+
+      // Recherche d'exercices
+      document.getElementById('exerciseSearchInput').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderExercises();
+      });
+
+      // Modale PWA iPhone
+      const pwaModal = document.getElementById('pwaModal');
+      document.getElementById('openPwaModalBtn').addEventListener('click', () => {
+        pwaModal.classList.remove('hidden');
+        pwaModal.classList.add('flex');
+      });
+      ['closePwaModalBtn', 'okPwaModalBtn'].forEach(id => {
+        document.getElementById(id).addEventListener('click', () => {
+          pwaModal.classList.add('hidden');
+          pwaModal.classList.remove('flex');
+        });
+      });
+
+      // Modale Exercice
+      document.getElementById('openAddExerciseBtn').addEventListener('click', () => openExerciseModal(null));
+      document.getElementById('closeExerciseModalBtn').addEventListener('click', closeExerciseModal);
+      document.getElementById('exerciseForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('exIdInput').value;
+        const name = document.getElementById('exNameInput').value.trim();
+        const category = document.getElementById('exCategoryInput').value;
+        const weight = document.getElementById('exWeightInput').value.trim();
+        const note = document.getElementById('exNoteInput').value.trim();
+        const now = formatShortDate(new Date());
+
+        if (!name || !weight) return;
+
+        if (id) {
+          const ex = exercises.find(item => item.id === id);
+          if (ex) {
+            ex.name = name;
+            ex.category = category;
+            ex.weight = weight;
+            ex.note = note;
+            ex.updatedAt = now;
+          }
+          showToast('Exercice mis à jour');
+        } else {
+          exercises.unshift({
+            id: `ex_${Date.now()}`,
+            name,
+            category,
+            weight,
+            note,
+            updatedAt: now
+          });
+          showToast('Exercice ajouté !');
+        }
+
+        saveExercises();
+        renderExercises();
+        closeExerciseModal();
+      });
+
+      document.getElementById('deleteExerciseBtn').addEventListener('click', () => {
+        const id = document.getElementById('exIdInput').value;
+        exercises = exercises.filter(ex => ex.id !== id);
+        saveExercises();
+        renderExercises();
+        closeExerciseModal();
+        showToast('Exercice supprimé');
+      });
+
+      // Modale Reset Semaine
+      const resetModal = document.getElementById('resetModal');
+      document.getElementById('openResetModalBtn').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        weeklyState.manualOffsets = {};
+        weeklyState.days = getEmptyDays();
+        saveWeekly();
+        render();
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        showToast('Semaine réinitialisée');
+      });
+
+      // Effacer l'historique
+      document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        weeklyState.history = [];
+        saveWeekly();
+        renderHistory();
+        showToast('Historique effacé');
+      });
+    }
+
+    // =========================================================================
+    // DÉMARRAGE
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadWeekly();
+      loadExercises();
+      initEvents();
+      render();
+    });
+  </script>
+</body>
+</html>
